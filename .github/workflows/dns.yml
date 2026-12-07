@@ -1,0 +1,11 @@
+name: Verificar domínio
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for t in NS A; do echo "== $t"; dig +short monitorariojau.com.br $t @8.8.8.8; done
+          echo "== www"; dig +short www.monitorariojau.com.br @8.8.8.8
+          echo "== whois"; whois monitorariojau.com.br 2>/dev/null | grep -iE 'nserver|status|nsstat|created' | head
+          curl -sI -m 15 http://monitorariojau.com.br | head -3 || true

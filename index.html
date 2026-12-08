@@ -145,7 +145,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <figure class="rioF" id="rioF" hidden><img id="rioFi" alt="Foto do Rio Jaú pela câmera da estação do Cemaden"><figcaption><span id="rioFt"></span><input type="range" id="rioFr" min="0" max="0" value="0" aria-label="Fotos das últimas horas"></figcaption></figure>
   <div class="sim"><label for="simR">E se o rio subir?</label>
     <input type="range" id="simR" min="0" max="5" step="0.05" value="0" aria-describedby="simO">
-    <div class="ms"><span>0 m</span><span>2,44 nível de alagamento</span><span>5 m</span></div>
+    <div class="ms"><span>0 m</span><span>2,44 Quintino · 3,4 outros</span><span>5 m</span></div>
     <output id="simO"></output><button class="pBtn" id="simVer" hidden style="margin-top:10px">Ver no mapa</button></div>
   <h3>Chuva nas próximas 12 h</h3>
   <svg id="clH" viewBox="0 0 300 70" role="img" aria-label="Chuva prevista nas próximas 12 horas"></svg>
@@ -171,7 +171,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const LEITO=2.44, CHEIAS=[['30/11/2026',3.37],['25/11/2026',3.11]];
+const LEITO=2.44, LEITO2=3.4, QB=[-48.5553,-22.2922], perto=(lo,la)=>Math.hypot((lo-QB[0])*102800,(la-QB[1])*110540)<450, CHEIAS=[['30/11/2026',3.37],['25/11/2026',3.11]];
 const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6,pitch:62,bearing:-28,maxPitch:75,attributionControl:{compact:true},
@@ -497,7 +497,7 @@ function painelRio(e){
   $('estE').textContent='Régua do Rio Jaú · Cemaden, centro';
   $('estB').innerHTML=v==null?'Sem leitura recente':`<em>${M(v)} m</em> às ${HM(t)}`+(v>=LEITO?' · fora do leito':'');
   const mx=n.length?Math.max(...n.map(p=>p[1])):null;
-  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para o nível de alagamento</span>`:'')+`<span>nível de alagamento <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
+  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para alagar a Quintino Bocaiúva</span>`:'')+`<span>alaga a Quintino <b>${M(LEITO)} m</b> · outros bairros <b>~${M(LEITO2)} m</b></span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
   const h=t?Math.floor((Date.now()-Date.parse(t))/36e5):0;
   const es=h>=3&&PV?.estimado;if(es)$('estB').innerHTML=`<em>~${M(es.m)} m</em> estimado agora`,$('estA').innerHTML=`<span>entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b></span><span>última leitura <b>${M(v)} m</b> às ${HM(t)}</span><span>chuva desde então <b>${N1(es.chuva_desde)} mm</b></span>`;
   if(PV?.valida)$('estA').innerHTML=PV.prev.map(([tp,m,lo,hi])=>`<span>previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (entre ${M(lo)} e ${M(hi)})</span>`).join('')+$('estA').innerHTML;
@@ -506,7 +506,7 @@ function painelRio(e){
   $('est').classList.add('on');
 }
 // cotas: a de alagamento vem do que se viu em 30/11; as outras três são as oficiais do Cemaden para a régua
-const COTAS=[[LEITO,'Nível de alagamento','#ff9a3d'],[2.98,'Atenção (Cemaden)','#ffd166'],[3.98,'Alerta (Cemaden)','#ff6b4a'],[4.97,'Transbordamento (Cemaden)','#ff3d6e']];
+const COTAS=[[LEITO,'Alaga a Quintino Bocaiúva','#ff9a3d'],[LEITO2,'Alaga outros bairros','#ff7a3d'],[2.98,'Atenção (Cemaden)','#ffd166'],[3.98,'Alerta (Cemaden)','#ff6b4a'],[4.97,'Transbordamento (Cemaden)','#ff3d6e']];
 function linha(n,pv,es,lat){
   const fim=Math.max(Date.now(),pv?Date.parse(pv[pv.length-1][0]):0)+18e5, SP=(pv||es?30:74)*36e5;
   const W=lat?340:560,H=lat?190:150, t0=fim-SP, x=t=>Math.max(0,(Date.parse(t)-t0)/SP*W);
@@ -534,19 +534,22 @@ let CHEIA_L=-1, SIM=null, CURL=null, APL=null;
 const CC=document.createElement('canvas');
 function inundar(L){
   if(!HG)return; L=Math.round(L*20)/20; if(L===CHEIA_L)return; CHEIA_L=L;
-  CC.width=G.w;CC.height=G.h;const x=CC.getContext('2d'),im=x.createImageData(G.w,G.h),d=im.data,lim=L-LEITO;let n=0;
-  if(lim>=0)for(let i=0;i<G.w*G.h;i++){const h=HG[i*4]/10,c=Math.round(HG[i*4+1]/100);if(c===2&&h<=lim){const prof=lim-h;d[i*4]=40;d[i*4+1]=170+Math.min(60,prof*30);d[i*4+2]=255;d[i*4+3]=Math.min(235,120+prof*60);n++}}
+  CC.width=G.w;CC.height=G.h;const x=CC.getContext('2d'),im=x.createImageData(G.w,G.h),d=im.data,lim=L-LEITO,lim2=L-LEITO2;let n=0;
+  if(lim>=0)for(let i=0;i<G.w*G.h;i++){const h=HG[i*4]/10,c=Math.round(HG[i*4+1]/100);if(c!==2)continue;const cc=i%G.w,rr=(i-cc)/G.w,lm=perto(G.x0+(cc+.5)*G.dx,G.y0+(rr+.5)*G.dy)?lim:lim2;if(h<=lm){const prof=lm-h;d[i*4]=40;d[i*4+1]=170+Math.min(60,prof*30);d[i*4+2]=255;d[i*4+3]=Math.min(235,120+prof*60);n++}}
   x.putImageData(im,0,0); CURL=CC.toDataURL();
   const src=map.getSource('cheia');
   if(!src){map.addSource('cheia',{type:'image',url:CURL,coordinates:[[G.x0,G.y0],[G.x0+G.w*G.dx,G.y0],[G.x0+G.w*G.dx,G.y0+G.h*G.dy],[G.x0,G.y0+G.h*G.dy]]});APL=CURL;
     map.addLayer({id:'cheia',type:'raster',source:'cheia',layout:{visibility:ligada('cheia')?'visible':'none'},paint:{'raster-opacity':.85,'raster-resampling':'linear','raster-fade-duration':0}},'ing-glow');
     map.on('sourcedata',e=>{if(e.sourceId==='cheia'&&e.isSourceLoaded&&APL!==CURL){APL=CURL;map.getSource('cheia').updateImage({url:CURL})}})}
   else if(src.loaded()){APL=CURL;src.updateImage({url:CURL})}
-  if(map.getLayer('fv'))map.setPaintProperty('fv','fill-extrusion-color',['case',['all',['==',['get','t'],'r'],['<=',['get','h'],lim]],'#ffffff',['==',['get','t'],'c'],['interpolate',['linear'],['get','h'],0,'#8fb7ff',2,'#2d4f8f'],['interpolate',['linear'],['get','h'],0,'#47d7ff',1.5,'#1d8fb8',4,'#16485c']]);
+  if(map.getLayer('fv'))map.setPaintProperty('fv','fill-extrusion-color',['case',['all',['==',['get','t'],'r'],['<=',['get','h'],['case',['==',['get','q'],1],lim,lim2]]],'#ffffff',['==',['get','t'],'c'],['interpolate',['linear'],['get','h'],0,'#8fb7ff',2,'#2d4f8f'],['interpolate',['linear'],['get','h'],0,'#47d7ff',1.5,'#1d8fb8',4,'#16485c']]);
   return n;
 }
 let PRED=null;
-async function casasNaAgua(L){if(!PRED)PRED=await (await fetch('data/mapa/predios.json')).json();return PRED.features.filter(f=>f.properties.t==='r'&&f.properties.h<=L-LEITO).length}
+async function casasNaAgua(L){if(!PRED){PRED=await (await fetch('data/mapa/predios.json')).json();
+    for(const f of PRED.features){let c=f.geometry.coordinates;while(Array.isArray(c[0]))c=c[0];f.properties.q=perto(c[0],c[1])?1:0}
+    map.getSource('fv')?.setData(PRED)} // trecho da Quintino Bocaiúva sai do leito antes (7/12: só ela alagou com 3,34 m)
+  return PRED.features.filter(f=>f.properties.t==='r'&&f.properties.h<=L-(f.properties.q?LEITO:LEITO2)).length}
 function nivelAgora(){
   const q=+new URLSearchParams(location.search).get('rio'); if(q>0)return{v:q,fonte:'simulação'};
   const e=D?.estacoes.find(x=>/H$/.test(x.cod)),n=e?.nivel; if(!n?.length)return null;
@@ -557,7 +560,7 @@ async function alertas(){
   const nv=nivelAgora(), ch=chuvaAgora(); let a=null;
   try{if(SIM==null)inundar(nv?nv.v:0)}catch(e){console.warn("inundar",e)}
   const fut=PV?.valida?PV.prev[PV.prev.length-1]:null;
-  if(nv&&nv.v>=LEITO){const k=await casasNaAgua(nv.v);a=[2,`Alerta: Rio Jaú fora do leito (${M(nv.v)} m${nv.fonte==='medido'?'':', '+nv.fonte})${k?` · cerca de ${k.toLocaleString('pt-BR')} construções na área que pode alagar`:''}`]}
+  if(nv&&nv.v>=LEITO){const k=await casasNaAgua(nv.v);a=[2,`Alerta: Rio Jaú fora do leito ${nv.v>=LEITO2?'em vários bairros':'na Quintino Bocaiúva'} (${M(nv.v)} m${nv.fonte==='medido'?'':', '+nv.fonte})${k?` · cerca de ${k.toLocaleString('pt-BR')} construções na área que pode alagar`:''}`]}
   else if(fut&&fut[3]>=LEITO)a=[1,`Atenção: o Rio Jaú pode sair do leito até as ${HM(fut[0])}`];
   else if(ch.mm>=20)a=[1,`Chuva forte agora (${N1(ch.mm)} mm/h): risco de enxurrada nas ruas íngremes`];
   else if(nv&&nv.fonte==='estimado'&&nv.hi>=LEITO)a=[1,`Atenção: o Rio Jaú pode estar perto de alagar (estimado até ${M(nv.hi)} m, sem leitura da régua)`];

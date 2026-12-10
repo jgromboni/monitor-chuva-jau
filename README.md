@@ -10,3 +10,5 @@ Portal gratuito que mostra em tempo real a chuva, o nível do Rio Jaú e o risco
 - **Endereços:** CNEFE 2022 (IBGE). **Ruas e construções:** Overture Maps / OpenStreetMap.
 
 O nível do rio nas próximas 2 h e a estimativa quando a régua está sem leitura vêm de um modelo treinado com o histórico da régua (2014–2026). São indicativos e não substituem os avisos da Defesa Civil.
+
+Desenvolvido por João Felipe Gromboni.

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="João Felipe Gromboni">
 <title>Monitoramento de Chuva e Riscos de Alagamento · Jaú</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
@@ -154,6 +155,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <button class="pBtn" id="pRadar">Ver o radar de chuva</button>
   <a class="pBtn" href="https://jaucameras.com.br/" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;box-sizing:border-box">Câmeras da cidade ↗</a>
   <p class="fonte">Cemaden · Open-Meteo · RainViewer/IPMet</p>
+  <p class="fonte">Desenvolvido por João Felipe Gromboni</p>
 </aside>
 <div id="est" class="glass" aria-live="polite"><button class="x" data-fecha="est" aria-label="Fechar">×</button><div class="end" id="estE"></div><div class="big" id="estB"></div><div class="acc" id="estA"></div><div id="estG"></div><div class="lt" id="estL"></div></div>
 <div id="res" class="glass" aria-live="polite"><button class="x" data-fecha="res" aria-label="Fechar">×</button><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
@@ -174,7 +176,7 @@ const M=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFrac
 const LEITO=2.44, LEITO2=3.4, QB=[-48.5553,-22.2922], perto=(lo,la)=>Math.hypot((lo-QB[0])*102800,(la-QB[1])*110540)<450, CHEIAS=[['30/11/2026',3.37],['25/11/2026',3.11]];
 const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6,pitch:62,bearing:-28,maxPitch:75,attributionControl:{compact:true},
+const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6,pitch:62,bearing:-28,maxPitch:75,attributionControl:{compact:true,customAttribution:'Desenvolvido por João Felipe Gromboni'},
   style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{
       omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},

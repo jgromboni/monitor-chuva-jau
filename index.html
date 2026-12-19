@@ -416,6 +416,7 @@ function aplica(k){const on=ligada(k), c=CAM.find(x=>x[0]===k);
   if(k==='radar')radar(on);
   if(k==='relevo')map.setTerrain(on?{source:'dem',exaggeration:1.6}:null);
   if(k==='anima')chuvaTela();
+  if(k==='fotos')window.fotosCamada?.(on);
   document.querySelectorAll(`.leg [data-l=${k}]`).forEach(el=>el.hidden=!on);
 }
 function camadas(){
@@ -424,6 +425,7 @@ function camadas(){
   $('cam').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{const k=inp.closest('label').dataset.k;EST[k]=inp.checked?1:0;try{localStorage.setItem('camadas',JSON.stringify({...EST,radar:0}))}catch(e){}aplica(k)});
   CAM.forEach(c=>aplica(c[0]));
 }
+Object.assign(window.JM,{CAM,ligada});
 $('bCam').onclick=()=>{const on=$('cam').hidden;$('cam').hidden=!on;$('bCam').setAttribute('aria-expanded',on)};
 const painel=on=>{$('painel').classList.toggle('on',on);$('bClima').setAttribute('aria-expanded',on);$('simP').hidden=!(SIM!=null&&!on)};
 function fimSim(){SIM=null;$('simVer').hidden=true;$('simR').value=0;$('simO').textContent='';$('simP').hidden=true;const nv=nivelAgora();inundar(nv?nv.v:0)}
@@ -778,5 +780,6 @@ function boneco(p){
 }
 }
 </script>
+<script src="fotos.js?v=1"></script>
 </body>
 </html>

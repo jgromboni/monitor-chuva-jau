@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Moderar fotos · Monitor Rio Jaú</title>
+<style>
+body{margin:0;background:#0a0e13;color:#eef3f7;font:15px/1.45 Inter,system-ui,sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:20px;margin:6px 0 14px}
+input,button{font:inherit;border-radius:10px;border:1px solid #2a3540;padding:10px 12px;background:#121a22;color:#eef3f7}
+button{cursor:pointer;background:#1b2731}
+form{display:grid;gap:10px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button[aria-pressed=true]{background:#47d7ff;color:#0a0e13;border-color:#47d7ff}
+.card{background:#121a22;border:1px solid #2a3540;border-radius:14px;padding:12px;margin-bottom:14px}
+.card img{width:100%;border-radius:10px;display:block}
+.card p{margin:8px 0}.card small{color:#93a1ad}
+.acoes{display:flex;gap:8px}.acoes button{flex:1}
+.ap{background:#1f6f4a;border-color:#1f6f4a}.del{background:#6b2424;border-color:#6b2424}
+#msg{color:#93a1ad;min-height:1.2em}
+a{color:#47d7ff}
+</style>
+</head>
+<body>
+<h1>Fotos dos moradores</h1>
+<form id="login"><input id="em" type="email" placeholder="E-mail" autocomplete="username" required><input id="se" type="password" placeholder="Senha" autocomplete="current-password" required><button>Entrar</button></form>
+<div id="app" hidden>
+  <div class="tabs"><button id="tP" aria-pressed="true">No mapa</button><button id="tA" aria-pressed="false">Ocultas</button><button id="sair" style="margin-left:auto">Sair</button></div>
+  <div id="lista"></div>
+</div>
+<p id="msg"></p>
+<script>
+const SB={url:'',key:''}; // mesmos valores de fotos.js
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tok=sessionStorage.getItem('sbTok'), aba=false;
+const H=()=>({apikey:SB.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'});
+$('login').onsubmit=async ev=>{ev.preventDefault();$('msg').textContent='Entrando...';
+  const r=await fetch(`${SB.url}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value,password:$('se').value})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token){$('msg').textContent='E-mail ou senha incorretos.';return}
+  tok=j.access_token;sessionStorage.setItem('sbTok',tok);$('se').value='';inicia()};
+$('sair').onclick=()=>{sessionStorage.removeItem('sbTok');location.reload()};
+$('tP').onclick=()=>{aba=false;lista()};$('tA').onclick=()=>{aba=true;lista()};
+function inicia(){$('login').hidden=true;$('app').hidden=false;$('msg').textContent='';lista()}
+async function lista(){$('tP').setAttribute('aria-pressed',!aba);$('tA').setAttribute('aria-pressed',aba);
+  const r=await fetch(`${SB.url}/rest/v1/relatos?select=*&oculto=eq.${aba}&order=criado.desc&limit=100`,{headers:H()});
+  if(r.status===401){sessionStorage.removeItem('sbTok');location.reload();return}
+  const d=await r.json();
+  $('lista').innerHTML=d.length?d.map(x=>`<div class="card" data-id="${x.id}" data-f="${esc(x.foto)}">
+    <img src="${SB.url}/storage/v1/object/public/fotos/${encodeURIComponent(x.foto)}" alt="" loading="lazy">
+    <p><small>${x.denuncias} denúncia(s)</small></p><p>${x.texto?esc(x.texto):'<small>sem texto</small>'}</p>
+    <p><small>${new Date(x.criado).toLocaleString('pt-BR')} · <a href="https://www.google.com/maps?q=${x.lat},${x.lon}" target="_blank" rel="noopener">ver o lugar</a></small></p>
+    <div class="acoes">${aba?'<button class="ap">Mostrar de novo</button>':'<button class="ap">Ocultar</button>'}<button class="del">Apagar</button></div></div>`).join(''):'<p><small>Nenhuma foto aqui.</small></p>';
+  $('lista').querySelectorAll('.ap').forEach(b=>b.onclick=async()=>{const c=b.closest('.card');
+    const r=await fetch(`${SB.url}/rest/v1/relatos?id=eq.${c.dataset.id}`,{method:'PATCH',headers:H(),body:JSON.stringify(aba?{oculto:false,denuncias:0}:{oculto:true})});if(r.ok)c.remove()});
+  $('lista').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{const c=b.closest('.card');if(!confirm('Apagar esta foto?'))return;
+    await fetch(`${SB.url}/storage/v1/object/fotos/${encodeURIComponent(c.dataset.f)}`,{method:'DELETE',headers:H()});
+    const r=await fetch(`${SB.url}/rest/v1/relatos?id=eq.${c.dataset.id}`,{method:'DELETE',headers:H()});if(r.ok)c.remove()});
+}
+if(tok)inicia();
+</script>
+</body>
+</html>

@@ -72,6 +72,49 @@ def bacia(H):
     print('bacia:', [(e['cidade'], e['km'], e.get('acc24hr')) for e in est])
     return {'gerado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'estacoes': est, 'om': om}
 
+SPA = 'https://apps.spaguas.sp.gov.br/sibh/api/v2'
+SP_TAB = ([0.46, 0.55, 0.80, 1.14, 1.65, 2.16, 2.73, 3.34, 3.72, 4.45], [0.17, 0.24, 0.41, 0.71, 1.13, 1.55, 2.01, 2.77, 3.25, 4.40])
+SP_PLUV = {'35569': ('D5-007A', 'Rio Jaú (SP Águas)', -22.302268, -48.540527), '14973': ('2248121A', 'UHE Bariri (ANA)', -22.3067, -48.5758)}
+
+def sp_cemaden(v):
+    """Régua SP Águas (m) -> equivalente na régua 011H do Cemaden (m)."""
+    x, y = SP_TAB
+    if v <= x[0]: return round(y[0] + (v - x[0]), 2)
+    if v >= x[-1]: return round(y[-1] + (v - x[-1]), 2)
+    for i in range(1, len(x)):
+        if v <= x[i]: return round(y[i-1] + (y[i] - y[i-1]) * (v - x[i-1]) / (x[i] - x[i-1]), 2)
+
+def sp_med(sid, horas, tipo):
+    import datetime as dt
+    fim = dt.datetime.utcnow() + dt.timedelta(hours=1); ini = fim - dt.timedelta(hours=horas)
+    q = f'station_prefix_ids[]={sid}&start_date={ini:%Y-%m-%d %H:%M}&end_date={fim:%Y-%m-%d %H:%M}&group_type={tipo}'
+    r = urllib.request.Request(SPA + '/measurements?' + q.replace(' ', '%20'), headers={'User-Agent': 'chuva-jau/1.0'})
+    ms = json.loads(urllib.request.urlopen(r, timeout=60).read())['measurements']
+    return sorted((m['date'].replace('/', '-').replace(' ', 'T') + (':00' if tipo == 'hour' else '') + 'Z', m['value']) for m in ms if m.get('value') is not None)
+
+def spaguas(est):
+    rio = next((e for e in est.values() if e['cod'] == '352530011H'), None)
+    if rio is not None:
+        ms = [(t, v / 100) for t, v in sp_med('26230', 72, 'minute') if 0 < v < 800]
+        ult = max((t for t, _ in rio.get('nivel', [])), default='')
+        nv = {t: v for t, v in rio.get('nivel', [])}; sp = []
+        for i, (t, v) in enumerate(ms):
+            if (t[14:16] not in ('00', '30') and i < len(ms) - 1) or t <= ult: continue
+            nv[t] = sp_cemaden(v); sp.append(t)
+        rio['nivel'] = [list(x) for x in sorted(nv.items())[-500:]]
+        rio['spaguas'] = {'prefixo': '5D-029', 'ultima': ms[-1][0] if ms else None, 'bruto': round(ms[-1][1], 2) if ms else None, 'desde': sp[0] if sp else None}
+        print('sp águas régua', len(ms), 'leituras, última', rio['spaguas']['ultima'], ms[-1][1] if ms else '', 'usadas', len(sp))
+    for sid, (cod, nome, la, lo) in SP_PLUV.items():
+        try:
+            h = sp_med(sid, 73, 'hour')
+            if not h: continue
+            ch = [[t, round(v, 1)] for t, v in h][-72:]
+            acc = lambda n: round(sum(v for _, v in ch[-n:]), 1)
+            est[cod] = {'cod': cod, 'cidade': 'Jaú', 'nome': nome, 'lat': la, 'lon': lo, 'fonte': 'SP Águas', 'hora': ch[-1][0],
+                        'acc1hr': acc(1), 'acc3hr': acc(3), 'acc6hr': acc(6), 'acc12hr': acc(12), 'acc24hr': acc(24), 'acc72hr': acc(72), 'chuva': ch}
+            print('sp águas chuva', cod, ch[-1][0], est[cod]['acc24hr'])
+        except Exception as x: print('sp águas chuva', cod, type(x).__name__)
+
 def main():
     t = token(); H = {'token': t}; est = {}; cad = {}
     for ibge, cidade in MUNIS.items():
@@ -180,6 +223,12 @@ def main():
             e['grafico'] = {'linhas': len(ms), 'ultima': ms[-1]['datahora'] if ms else None, 'novas': novos}
             print('nível (gráfico)', len(ms), 'linhas, última', e['grafico']['ultima'], 'novas', novos)
         except Exception as x: print('nível (gráfico)', type(x).__name__)
+    # SP Águas (portal Chuva Agora, API pública): régua 5D-029 no Rio Jaú, que chega quase em tempo real,
+    # e pluviômetros extras em Jaú. A régua fica ~1,7 km rio acima e marca mais alto que a do Cemaden;
+    # a conversão abaixo vem da comparação hora a hora de out/2025 a dez/2026 (cheias de 25/10, 25/11, 1/12 e 7/12).
+    try: spaguas(est)
+    except Exception as x: print('sp águas falhou', type(x).__name__, x)
+    out['estacoes'] = sorted(est.values(), key=lambda e: e['cod'])
     # Fotos da câmera da estação do rio (Cemaden publica uma a cada 30 min)
     for e in est.values():
         if not e['cod'].endswith('H') or not e.get('id'): continue

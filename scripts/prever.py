@@ -18,7 +18,7 @@ if len(niv) >= 4:
     # chuva dos pluviômetros: a chave é o início da hora; no treino o rótulo é o fim da hora
     ser = []
     for e in cem['estacoes']:
-        if e['cod'].endswith('A') and e.get('chuva'):
+        if e['cod'].endswith('A') and e['cod'].startswith('3525') and e.get('chuva'):
             ser.append(pd.Series({pd.Timestamp(t) + pd.Timedelta('1h'): v for t, v in e['chuva']}, dtype=float))
     pl = pd.concat(ser, axis=1).mean(axis=1) if ser else pd.Series(dtype=float)
     try:

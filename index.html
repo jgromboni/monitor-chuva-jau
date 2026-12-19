@@ -154,7 +154,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <div id="pPluv"></div>
   <button class="pBtn" id="pRadar">Ver o radar de chuva</button>
   <a class="pBtn" href="https://jaucameras.com.br/" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;box-sizing:border-box">Câmeras da cidade ↗</a>
-  <p class="fonte">Cemaden · Open-Meteo · RainViewer/IPMet</p>
+  <p class="fonte">Cemaden · SP Águas · Open-Meteo · RainViewer/IPMet</p>
   <p class="fonte">Desenvolvido por João Felipe Gromboni</p>
 </aside>
 <div id="est" class="glass" aria-live="polite"><button class="x" data-fecha="est" aria-label="Fechar">×</button><div class="end" id="estE"></div><div class="big" id="estB"></div><div class="acc" id="estA"></div><div id="estG"></div><div class="lt" id="estL"></div></div>
@@ -496,10 +496,11 @@ function barras(ser,W=560){
 }
 function painelRio(e){
   const n=e.nivel||[]; const [t,v]=n.length?n[n.length-1]:[null,null];
-  $('estE').textContent='Régua do Rio Jaú · Cemaden, centro';
+  const sp=e.spaguas?.desde&&t>=e.spaguas.desde;
+  $('estE').textContent=sp?'Rio Jaú · régua da SP Águas (convertida para a do centro)':'Régua do Rio Jaú · Cemaden, centro';
   $('estB').innerHTML=v==null?'Sem leitura recente':`<em>${M(v)} m</em> às ${HM(t)}`+(v>=LEITO?' · fora do leito':'');
   const mx=n.length?Math.max(...n.map(p=>p[1])):null;
-  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para alagar a Quintino Bocaiúva</span>`:'')+`<span>alaga a Quintino <b>${M(LEITO)} m</b> · outros bairros <b>~${M(LEITO2)} m</b></span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
+  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para alagar a Quintino Bocaiúva</span>`:'')+`<span>alaga a Quintino <b>${M(LEITO)} m</b> · outros bairros <b>~${M(LEITO2)} m</b></span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${sp?`<span>SP Águas mede <b>${M(e.spaguas.bruto)} m</b> na régua dela</span>`:''}${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
   const h=t?Math.floor((Date.now()-Date.parse(t))/36e5):0;
   const es=h>=3&&PV?.estimado;if(es)$('estB').innerHTML=`<em>~${M(es.m)} m</em> estimado agora`,$('estA').innerHTML=`<span>entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b></span><span>última leitura <b>${M(v)} m</b> às ${HM(t)}</span><span>chuva desde então <b>${N1(es.chuva_desde)} mm</b></span>`;
   if(PV?.valida)$('estA').innerHTML=PV.prev.map(([tp,m,lo,hi])=>`<span>previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (entre ${M(lo)} e ${M(hi)})</span>`).join('')+$('estA').innerHTML;

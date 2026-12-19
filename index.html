@@ -69,6 +69,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .cl2{font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
 .cl2 i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua);flex:none}.cl2:hover{text-decoration:underline}
 .clP{font-size:14px;color:var(--ink)}.clP:empty{display:none}
+.chance{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(127,140,150,.12);font-size:13px;color:var(--mute);line-height:1.45}.chance b{color:var(--ink)}.chance .n{font-size:15px;font-weight:600}
 .rioX{font-size:13px;color:var(--mute);margin-top:6px}.rioX b{color:var(--ink)}.rioX svg{width:100%;height:auto;margin-top:8px}
 #clH{width:100%;height:auto}
 .pl{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--edge);color:var(--ink);font:14px Inter,sans-serif;padding:9px 0;cursor:pointer;text-align:left}
@@ -143,6 +144,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <h3>Rio Jaú</h3>
   <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
   <div class="rioX" id="rioX"></div>
+  <div class="chance" id="chance" hidden></div>
   <figure class="rioF" id="rioF" hidden><img id="rioFi" alt="Foto do Rio Jaú pela câmera da estação do Cemaden"><figcaption><span id="rioFt"></span><input type="range" id="rioFr" min="0" max="0" value="0" aria-label="Fotos das últimas horas"></figcaption></figure>
   <div class="sim"><label for="simR">E se o rio subir?</label>
     <input type="range" id="simR" min="0" max="5" step="0.05" value="0" aria-describedby="simO">
@@ -431,10 +433,25 @@ document.querySelectorAll('[data-fecha]').forEach(b=>b.onclick=()=>$(b.dataset.f
 
 // ---------- rio e pluviômetros (Cemaden) ----------
 let D=null, PV=null;
+// Chance de o rio alagar, pela chuva (Cemaden 2014–2026: 0 de 50 chuvas com <40 mm em 24 h alagou; 40–80 mm com chão seco 0 de 41;
+// 40–80 mm com 40 mm ou mais nos 4 dias antes 5 de 20; acima de 80 mm 3 de 7)
+function chance(){
+  const A=(D?.estacoes||[]).filter(e=>/^3525.*A$/.test(e.cod)&&e.acc24hr!=null);if(!A.length){$('chance').hidden=true;return}
+  const md=a=>a.reduce((x,y)=>x+y,0)/a.length, c24=md(A.map(e=>e.acc24hr)), P=A.filter(e=>e.acc120hr!=null), ant=P.length?md(P.map(e=>Math.max(0,e.acc120hr-e.acc24hr))):null;
+  const molhado=ant==null||ant>=40; // sem o dado dos dias anteriores, supõe chão encharcado (mais seguro)
+  const [nv,cor,txt]=c24>=80?['Alta','#ff5a5a','Com mais de 80 mm, quase metade das chuvas alagou.']
+    :c24>=40&&molhado?['Média','#ff9a3d','Com o chão encharcado, 1 em cada 4 chuvas assim alagou.']
+    :['Baixa','#3ddc97',c24>=40?'Com o chão seco, chuva assim nunca alagou desde 2014.':`Faltam ${Math.round((molhado?40:80)-c24)} mm para entrar na faixa de risco.`];
+  $('chance').innerHTML=`<div class="n">Chance de o rio alagar: <b style="color:${cor}">${nv}</b></div>`+
+    `<div>Chuva em 24 h: <b>${Math.round(c24)} mm</b>${ant!=null?` · chão ${molhado?'encharcado':'seco'}`:''}. ${txt}</div>`+
+    `<div style="margin-top:4px">O risco começa com <b>40 mm</b> em 24 h se o chão já está encharcado, ou <b>80 mm</b> com o chão seco.</div>`;
+  $('chance').hidden=false;
+}
 async function rio(){
   try{D=await (await fetch('data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
     PV=await fetch('data/previsao.json?t='+Math.floor(Date.now()/3e5)).then(r=>r.ok?r.json():null).catch(()=>null);
     if(PV&&!(PV.valida&&PV.prev?.length))PV={...PV,valida:false};
+    try{chance()}catch(x){console.warn(x)}
     const e=D.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel;
     if(n?.length){const [t,v]=n[n.length-1];
       const velho=Date.now()-Date.parse(t)>3*36e5;

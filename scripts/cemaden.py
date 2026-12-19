@@ -106,12 +106,12 @@ def spaguas(est):
         print('sp águas régua', len(ms), 'leituras, última', rio['spaguas']['ultima'], ms[-1][1] if ms else '', 'usadas', len(sp))
     for sid, (cod, nome, la, lo) in SP_PLUV.items():
         try:
-            h = sp_med(sid, 73, 'hour')
+            h = sp_med(sid, 121, 'hour')
             if not h: continue
-            ch = [[t, round(v, 1)] for t, v in h][-72:]
+            ch = [[t, round(v, 1)] for t, v in h][-120:]
             acc = lambda n: round(sum(v for _, v in ch[-n:]), 1)
             est[cod] = {'cod': cod, 'cidade': 'Jaú', 'nome': nome, 'lat': la, 'lon': lo, 'fonte': 'SP Águas', 'hora': ch[-1][0],
-                        'acc1hr': acc(1), 'acc3hr': acc(3), 'acc6hr': acc(6), 'acc12hr': acc(12), 'acc24hr': acc(24), 'acc72hr': acc(72), 'chuva': ch}
+                        'acc1hr': acc(1), 'acc3hr': acc(3), 'acc6hr': acc(6), 'acc12hr': acc(12), 'acc24hr': acc(24), 'acc72hr': acc(72), 'acc120hr': acc(120) if len(ch) >= 90 else None, 'chuva': ch[-72:]}
             print('sp águas chuva', cod, ch[-1][0], est[cod]['acc24hr'])
         except Exception as x: print('sp águas chuva', cod, type(x).__name__)
 
@@ -180,7 +180,7 @@ def main():
         if not e['cod'].endswith('A') or e['cidade'] != 'Jaú': continue
         time.sleep(5)
         q = urllib.parse.urlencode({'rede': 11, 'codigo': e['cod'], 'sensor': 10,
-                                    'inicio': (agora - datetime.timedelta(hours=72)).strftime('%Y%m%d%H%M'), 'fim': agora.strftime('%Y%m%d%H%M')})
+                                    'inicio': (agora - datetime.timedelta(hours=120)).strftime('%Y%m%d%H%M'), 'fim': agora.strftime('%Y%m%d%H%M')})
         try:
             r = urllib.request.Request(f'{BASE}/pcds/dados_pcd?{q}', headers={'token': t, 'User-Agent': 'chuva-jau/1.0'})
             txt = urllib.request.urlopen(r, timeout=60).read().decode('utf-8', 'replace')
@@ -191,7 +191,9 @@ def main():
                     try: v = float(c[8])
                     except ValueError: continue
                     if 0 <= v < 150: k = c[6][:13].replace(' ', 'T') + ':00Z'; hr[k] = hr.get(k, 0) + v
-            e['chuva'] = [[k, round(v, 1)] for k, v in sorted(hr.items())]
+            ch = [[k, round(v, 1)] for k, v in sorted(hr.items())]
+            e['acc120hr'] = round(sum(v for _, v in ch), 1) if len(ch) >= 90 else None  # chão encharcado? (chuva dos 4 dias antes = acc120hr - acc24hr)
+            e['chuva'] = ch[-72:]
             print('chuva', e['cod'], len(hr), 'horas')
         except Exception as x: print('chuva', e['cod'], type(x).__name__, getattr(x, 'code', ''))
     out = {'atualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),

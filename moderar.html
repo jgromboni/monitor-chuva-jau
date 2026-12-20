@@ -30,7 +30,7 @@ a{color:#47d7ff}
 </div>
 <p id="msg"></p>
 <script>
-const SB={url:'',key:''}; // mesmos valores de fotos.js
+const SB={url:'https://myrsvnxpizgfwbkyvwrv.supabase.co',key:'sb_publishable_MrojQjIf8nD4oQ4EBuY33g_eFAi7w9u'}; // mesmos valores de fotos.js
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tok=sessionStorage.getItem('sbTok'), aba=false;
 const H=()=>({apikey:SB.key,Authorization:'Bearer '+tok,'Content-Type':'application/json'});

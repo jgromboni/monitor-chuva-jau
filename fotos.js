@@ -5,7 +5,7 @@ const map=window.JM?.map; if(!map)return;
 const SB={url:'',key:''}; // Project URL e anon public key do Supabase (chave pública por natureza)
 const HORAS=48, MAX_DIA=5, LIM=[-48.75,-22.45,-48.35,-22.15];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const H=()=>({apikey:SB.key,Authorization:'Bearer '+SB.key});
+const H=()=>SB.key.startsWith('sb_')?{apikey:SB.key}:{apikey:SB.key,Authorization:'Bearer '+SB.key}; // chave nova (sb_publishable_) vai só no apikey
 const ok=!!(SB.url&&SB.key);
 if(ok&&window.JM.CAM)window.JM.CAM.splice(1,0,['fotos','Fotos dos moradores','#ffd166',null,1]);
 

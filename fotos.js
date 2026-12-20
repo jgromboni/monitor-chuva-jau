@@ -6,7 +6,7 @@ const SB={url:'https://myrsvnxpizgfwbkyvwrv.supabase.co',key:'sb_publishable_Mro
 const HORAS=48, MAX_DIA=5, LIM=[-48.75,-22.45,-48.35,-22.15];
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const H=()=>SB.key.startsWith('sb_')?{apikey:SB.key}:{apikey:SB.key,Authorization:'Bearer '+SB.key}; // chave nova (sb_publishable_) vai só no apikey
-const LIGADO=false; // liga depois do teste com o banco
+const LIGADO=true;
 const ok=LIGADO&&!!(SB.url&&SB.key);
 if(ok&&window.JM.CAM)window.JM.CAM.splice(1,0,['fotos','Fotos dos moradores','#ffd166',null,1]);
 

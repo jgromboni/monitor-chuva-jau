@@ -40,3 +40,8 @@ create policy "publico envia foto" on storage.objects for insert to anon
   with check (bucket_id = 'fotos' and name ~ '^[0-9a-f-]{36}\.jpg$');
 create policy "moderador apaga foto" on storage.objects for delete to authenticated
   using (bucket_id = 'fotos');
+
+-- Projetos novos do Supabase não dão acesso automático às tabelas: liberar só o necessário
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.relatos to anon;
+grant select, update, delete on public.relatos to authenticated;

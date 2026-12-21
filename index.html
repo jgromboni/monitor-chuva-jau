@@ -445,7 +445,7 @@ function chance(){
     :c24>=40&&molhado?['Média','#ff9a3d','Com o chão encharcado, 1 em cada 4 chuvas assim alagou.']
     :['Baixa','#3ddc97',c24>=40?'Com o chão seco, chuva assim nunca alagou desde 2014.':`Faltam ${Math.round((molhado?40:80)-c24)} mm para entrar na faixa de risco.`];
   $('chance').innerHTML=`<div class="n">Chance de o rio alagar: <b style="color:${cor}">${nv}</b></div>`+
-    `<div>Chuva em 24 h: <b>${Math.round(c24)} mm</b>${ant!=null?` · chão ${molhado?'encharcado':'seco'}`:''}. ${txt}</div>`+
+    `<div>Chuva em 24 h: <b>${Math.round(c24)} mm</b>${ant!=null?` · chão ${molhado?'encharcado':'seco'} (${Math.round(ant)} mm nos 4 dias antes)`:''}. ${txt}</div>`+
     `<div style="margin-top:4px">O risco começa com <b>40 mm</b> em 24 h se o chão já está encharcado, ou <b>80 mm</b> com o chão seco.</div>`;
   $('chance').hidden=false;
 }
